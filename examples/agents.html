@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-light="white">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent crew: a Night Cluster sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/cluster.css">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+</style>
+</head>
+<body class="nc-body">
+<main class="nc-main"><div id="app"></div><p class="nc-sample">Sample data, made up for this page.</p></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script src="../skills/night-cluster/assets/cluster.js"></script>
+<script>
+const { num, clamp } = nc, S = { gear: "D", speed: 0, cost: 6.4, limit: 18, memory: 0.44, hist: [], leak: true, web: true, tests: false, night: false, spare: false };
+const crew = [["Scout", "Reads 40 customer letters", 0.35, 90], ["Writer", "Drafts the release notes", 0.1, 130], ["Tester", "Runs the checkout tests", 0.6, 70], ["Tidy", "Renames old files", 0, 60]].map(([name, job, done, rate]) => ({ name, job, done, rate, state: "works" }));
+crew[3].state = "asks"; crew[3].ask = "Rename 212 files in the shared folder?";
+const asks = () => crew.filter((a) => a.state === "asks"), busy = () => crew.filter((a) => a.state === "works"), GEARS = { P: ["Everyone waits.", "stop"], N: ["They work, but ask before every change.", "warn"], D: ["They work by themselves and ask only for risky steps.", "on"] };
+const stop = (a) => { a.state = a.state === "waits" ? "works" : "waits"; c.show("Crew"); }, LEVELS = { works: "on", asks: "warn", waits: "", done: "info", loops: "stop" }, NOTE = { works: (a) => Math.round(a.done * 100) + "%", asks: () => "asks you", waits: () => "paused", done: () => "done", loops: () => "goes in circles" };
+const lamps = [
+  { icon: "bell", name: "Somebody asks you", on: () => asks().length > 0, about: () => asks().map((a) => `${a.name}: ${a.ask}`).join(" ") || "Nobody needs an answer.", act: ["See the question", () => setTimeout(() => c.show("Questions"))] },
+  { icon: "skid", level: "stop", name: "Going in circles", on: () => crew.some((a) => a.state === "loops"), about: () => "Tester has tried the same fix six times. It costs money and changes nothing.", act: ["Stop and start over", () => { crew[2].state = "works"; crew[2].done = 0.2; crew[2].calm = true; }] },
+  { icon: "fuel", name: "Budget nearly gone", on: () => S.cost > S.limit * 0.85, about: () => `$${S.cost.toFixed(2)} of $${S.limit} is spent. At the limit, everyone stops.`, act: ["Add $6", () => { S.limit = Math.min(24, S.limit + 6); }] },
+  { icon: "heat", name: "Memory nearly full", on: () => S.memory > 0.85, about: () => "The oldest notes are about to be dropped. A summary keeps what matters.", act: ["Summarise now", () => { S.memory = 0.3; }] },
+  { icon: "shield", level: "stop", name: "A password in the text", on: () => S.leak, about: () => S.leak ? "Writer copied a line that looks like a password into the draft." : "No passwords or keys in what they wrote.", act: ["Black it out", () => { S.leak = false; }] },
+  { icon: "engine", name: "A test fails", on: () => S.tests, about: () => "One of 48 tests fails since the last change." },
+  { icon: "link", level: "info", name: "Allowed on the web", on: () => S.web, about: () => S.web ? "They may read web pages, but not fill in forms." : "They only see your own files.", act: [() => S.web ? "Keep them off the web" : "Allow the web", () => { S.web = !S.web; }] },
+  { icon: "door", level: "info", name: "May change files", on: () => S.gear === "D", about: () => S.gear === "D" ? "Changes are made at once. Choose N to be asked first." : "No file is changed without you." },
+  { icon: "leaf", level: "on", name: "Cheap model in use", on: () => S.spare, about: () => "Simple steps go to a smaller model that costs a fifth as much.", act: [() => S.spare ? "Use the best model" : "Save money", () => { S.spare = !S.spare; }] },
+  { icon: "moon", level: "info", name: "Works through the night", on: () => S.night, about: () => S.night ? "They go on after you leave. Questions wait until morning." : "They stop when you close the page.", act: [() => S.night ? "Stop at closing time" : "Let them work tonight", () => { S.night = !S.night; }] },
+];
+const answer = (a, yes) => { a.state = yes ? "works" : "waits"; a.ask = ""; c.say(yes ? `${a.name} goes ahead` : `${a.name} waits`); c.show("Crew"); c.refresh(); };
+const box = nc.gears(GEARS, "D", (k, t) => { S.gear = k; c.say(t); c.refresh(); });
+const c = nc.cluster(document.getElementById("app"), {
+  left: { max: 400, step: 50, red: 320, unit: "words a second" }, right: { max: 24, step: 2, red: 18, unit: "dollars today" }, lamps, apps: ["Agent", "Co-driver", "Route"], controls: [box], hello: GEARS.D[0],
+  bars: [{ name: "Budget left", ends: ["E", "F"] }, { name: "Shared memory", ends: ["C", "H"], heat: true }],
+  pages: [
+    { name: "Crew", live: true, make: () => [nc.list(crew.map((a) => ({ text: a.name, level: LEVELS[a.state], note: NOTE[a.state](a), onclick: () => c.show(a.name) }))), nc.strength("At work", S.gear === "P" ? 0 : busy().length, 4)] },
+    { name: "Questions", live: true, make: () => { const a = asks()[0]; return a ? [nc.line(a.name, "asks"), nc.about(a.ask), nc.action("Yes, go ahead", () => answer(a, true), true), nc.action("No, wait", () => answer(a, false))] : [nc.about("No questions. They will ring the bell when they need you.")]; } },
+    { name: "Pace", live: true, make: () => [nc.trend([{ name: "Words / s", values: S.hist.map((h) => h[0]), max: 400 }, { name: "Dollars", values: S.hist.map((h) => h[1]), max: 24, red: true, format: (v) => "$" + v.toFixed(2) }])] },
+    ...crew.map((a) => ({ name: a.name, live: true, make: () => [nc.line(a.job.split(" ")[0], Math.round(a.done * 100), "%"), nc.about(`${a.job}. ${a.state === "loops" ? "It repeats the same step." : a.ask || ""}`), nc.action(a.state === "waits" ? "Go on" : "Pause", () => stop(a), true), nc.action("Whole crew", () => c.show("Crew"))] })),
+  ],
+});
+let t = 0;
+setInterval(() => {
+  if (!c.ready) { S.speed = 0; return; } t += 0.25; const go = S.gear !== "P" && S.cost < S.limit, list = go ? crew.filter((a) => a.state === "works" || a.state === "loops") : [];
+  const want = list.reduce((n, a) => n + a.rate * (0.8 + 0.4 * Math.abs(Math.sin(t * 0.9 + a.rate))), 0); S.speed += (want - S.speed) * 0.4; S.cost = Math.min(S.limit, S.cost + S.speed * (S.spare ? 0.00002 : 0.0001)); S.memory = clamp(S.memory + S.speed * 0.000006);
+  list.forEach((a) => { if (a.state === "loops") return; a.done += a.rate * 0.00002; if (a.done >= 1) { a.done = 1; a.state = "done"; } }); if (t > 14 && !crew[2].calm && crew[2].state === "works") { crew[2].state = "loops"; S.tests = true; } if (crew[2].calm) S.tests = false;
+  S.hist.push([S.speed, S.cost]); if (S.hist.length > 60) S.hist.shift();
+  c.left.to(S.speed); c.left.read(num(S.speed), "words a second", S.speed > 320); c.right.to(S.cost); c.right.read("$" + S.cost.toFixed(2), `of $${S.limit}`, S.cost > 18); c.bars[0].set(1 - S.cost / S.limit, "$" + (S.limit - S.cost).toFixed(2), S.cost > S.limit * 0.85); c.bars[1].set(S.memory, num(S.memory * 100) + "%"); c.refresh();
+}, 250);
+</script>
+</body>
+</html>

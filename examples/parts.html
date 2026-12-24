@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-light="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parts: a Night Cluster sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/cluster.css">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+.nc-body { display: block; } #all { columns: 3 340px; column-gap: 22px; max-width: 1240px; margin: 0 auto; padding: 14px 20px 40px; }
+#top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 30px; max-width: 1240px; margin: 0 auto; padding: 22px 20px 0; } #top h1 { font-weight: 600; font-size: 26px; } #top .nc-lights { width: 260px; padding: 0; } #top a { color: var(--glow); }
+.part { break-inside: avoid; margin-bottom: 24px; } .part header { display: flex; justify-content: space-between; align-items: center; min-height: 40px; } .part h2 { font-weight: 600; font-size: 19px; } .copy { color: var(--glow); min-height: 40px; padding: 0 4px; } .copy:hover { text-decoration: underline; }
+.stage.row { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 8px; } .stage.box { display: grid; gap: 10px; justify-items: start; padding: 8px 0; } .stage .nc-pedal { width: 100%; } .stage.svg .nc-dial { margin: 0; } .stage.nc-screen { height: auto; padding: 8px 14px; } .stage .nc-line { min-height: 74px; } .stage.tall { height: 340px; }
+.part pre { margin: 10px 0 0; padding: 10px 12px; background: #060708; color: var(--soft); font: 12.5px/1.5 Consolas, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 5px; }
+</style>
+</head>
+<body class="nc-body">
+<header id="top"><h1>Night Cluster parts</h1><a href="screens.html">Sixteen centre screens</a></header>
+<main id="all"></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script src="../skills/night-cluster/assets/cluster.js"></script>
+<script>
+const PARTS = [
+ [
+  "Dial",
+  "const g = nc.dial(svg, { max: 120, step: 20, red: 100, unit: \"pages an hour\" });\ng.to(74);\ng.read(\"74\", \"pages an hour\");",
+  "svg"
+ ],
+ [
+  "Lamps",
+  "for (const [icon, level, name] of [[\"engine\", \"warn\", \"Check it\"], [\"stop\", \"stop\", \"Stop now\"], [\"leaf\", \"on\", \"All well\"], [\"beam\", \"info\", \"Lights on\"], [\"snow\", \"info\", \"Off\"]]) {\n  const lamp = nc.lamp({ icon, level, name });\n  lamp.set(name !== \"Off\");\n  box.append(lamp);\n}",
+  "row"
+ ],
+ [
+  "All icons",
+  "nc.icons.forEach((icon) => {\n  const lamp = nc.lamp({ icon, level: \"warn\", name: icon });\n  lamp.set(true);\n  box.append(lamp);\n});",
+  "row"
+ ],
+ [
+  "Segment bars",
+  "const fuel = nc.bar({ name: \"Paper left\", ends: [\"E\", \"F\"] });\nfuel.set(0.6, \"300 sheets\");\nconst heat = nc.bar({ name: \"Heat\", ends: [\"C\", \"H\"], heat: true });\nheat.set(0.8, \"64\\u00b0\");\nbox.append(fuel, heat);",
+  "bars"
+ ],
+ [
+  "Gears",
+  "const gears = nc.gears({ P: [\"Stopped\", \"stop\"], N: [\"Waiting\", \"warn\"], D: [\"Working\", \"on\"] }, \"D\", (key, text) => { note.textContent = text; });\nconst note = nc.el(\"p\", \"\", \"Working\");\nbox.append(gears, note);",
+  "box"
+ ],
+ [
+  "Start button",
+  "const b = nc.start(() => { on = !on; b.set(on); });\nlet on = true;\nb.set(on);\nbox.append(b);",
+  "row"
+ ],
+ [
+  "Pedal",
+  "box.append(nc.pedal(\"Copies\", { min: 1, max: 200, value: 80, format: (v) => v + \" sheets\" }));",
+  "box"
+ ],
+ [
+  "Lines and counters",
+  "box.append(\n  nc.line(\"Total\", \"28,263\", \"pages\"),\n  nc.counters([[\"A\", \"1,624\"], [\"B\", \"2,463\"]], \"D\", \"on\"),\n  nc.strength(\"Printers\", 4),\n);",
+  "screen"
+ ],
+ [
+  "List",
+  "box.append(nc.list([\n  { text: \"Tray two is empty\", level: \"stop\", onclick: () => {} },\n  { text: \"Ink is low\", level: \"warn\", note: \"12%\" },\n  { text: \"Cover is printed\", level: \"on\", note: \"done\" },\n]));",
+  "screen"
+ ],
+ [
+  "Switches",
+  "box.append(\n  nc.check(\"Print both sides\", true, (on) => {}),\n  nc.check(\"Staple\", false, (on) => {}),\n  nc.lights(),\n);",
+  "screen"
+ ],
+ [
+  "Actions",
+  "box.append(\n  nc.about(\"The cover still needs a yes from you.\"),\n  nc.action(\"Print it\", () => {}, true),\n  nc.action(\"Not yet\", () => {}),\n);",
+  "screen"
+ ],
+ [
+  "Trend",
+  "const wave = (k) => Array.from({ length: 60 }, (_, i) => 50 + 30 * Math.sin(i / k));\nbox.append(nc.trend([\n  { name: \"Pages\", values: wave(6), max: 100 },\n  { name: \"Errors\", values: wave(11), max: 100, red: true },\n]));",
+  "screen tall"
+ ],
+ [
+  "Ready screen",
+  "box.append(ncApps.mount(ncApps.list.find((a) => a.name === \"Rain\")));",
+  "screen tall"
+ ]
+];
+// The code you copy is the code that runs here.
+const all = document.getElementById("all");
+for (const [name, code, kind] of PARTS) {
+  const copy = nc.el("button", "copy", "Copy code"), stage = nc.el("div", "stage " + kind), box = kind === "svg" ? stage : stage, svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  if (kind === "svg") stage.append(svg); if (kind.startsWith("screen")) stage.classList.add("nc-screen"); if (kind === "bars") stage.classList.add("nc-bars");
+  copy.setAttribute("aria-label", `Copy code: ${name}`); copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = "Copied"; } catch { copy.textContent = "Blocked"; } setTimeout(() => { copy.textContent = "Copy code"; }, 1200); };
+  all.append(nc.el("section", "part", nc.el("header", "", nc.el("h2", "", name), copy), stage, nc.el("pre", "", code)));
+  new Function("box", "svg", code)(box, svg);
+}
+document.getElementById("top").append(nc.lights());
+</script>
+</body>
+</html>

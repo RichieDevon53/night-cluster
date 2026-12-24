@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-light="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat machine: a Night Cluster sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/cluster.css">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+.track { flex: 1; display: grid; align-content: center; gap: 3px; } .track .nc-k { line-height: 15px; } .track .nc-grid { grid-template-columns: repeat(8, 1fr); } .track .nc-grid button { min-height: 20px; }
+@media (pointer: coarse) { .track .nc-grid { gap: 3px; } }
+</style>
+</head>
+<body class="nc-body">
+<main class="nc-main"><div id="app"></div><p class="nc-sample">Sample data, made up for this page.</p></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script src="../skills/night-cluster/assets/cluster.js"></script>
+<script>
+// The sound is made here in the browser. The right needle and the level bars read the real signal.
+const { num, clamp } = nc, S = { gear: "P", bpm: 104, step: -1, bars: 0, level: 0, tone: 0.6, peak: 0, swing: false };
+const T = [["Kick", "drum", "8000808080008080"], ["Snare", "wave", "0000800000008000"], ["Hat", "bell", "8080808080808080"], ["Bass", "beam", "8000008000800080"], ["Keys", "note", "8000000080000000"]].map(([name, icon, s], i) => ({ name, icon, on: true, steps: Array.from({ length: 16 }, (_, k) => s[k] === "8"), c: ["var(--red)", "var(--amber)", "var(--green)", "var(--blue)", "var(--glow)"][i] }));
+let ac, out, lp, an, data, next = 0; const queue = [];
+function wake() { if (ac) return ac.resume(); ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.55; lp = ac.createBiquadFilter(); lp.type = "lowpass"; tone(); const lim = ac.createDynamicsCompressor(); an = ac.createAnalyser(); an.fftSize = 1024; data = new Float32Array(1024); out.connect(lp).connect(lim).connect(an).connect(ac.destination); }
+function tone() { if (lp) lp.frequency.value = 300 * 40 ** S.tone; }
+function osc(type, f, t, len, vol, to) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len * 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02); }
+function noise(t, len, vol, hp) { const b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = hp; g.gain.value = vol; s.connect(f).connect(g).connect(out); s.start(t); }
+const PLAY = [(t) => osc("sine", 150, t, 0.34, 1, 44), (t) => { noise(t, 0.2, 0.55, 1200); osc("triangle", 190, t, 0.12, 0.3, 120); }, (t) => noise(t, 0.06, 0.3, 7000), (t, k) => osc("sawtooth", [55, 55, 65.4, 49][(S.bars % 4)] * (k % 8 === 6 ? 2 : 1), t, 0.26, 0.38), (t) => [0, 3, 7, 10].forEach((n) => osc("triangle", 220 * [1, 1, 1.189, 0.891][S.bars % 4] * 2 ** (n / 12), t, 0.8, 0.12))];
+function ahead() { if (S.gear !== "D" || !ac) return; while (next < ac.currentTime + 0.12) { S.step = (S.step + 1) % 16; if (!S.step) S.bars++; const late = S.swing && S.step % 2 ? 15 / S.bpm * 0.28 : 0; T.forEach((q, i) => { if (q.on && q.steps[S.step]) PLAY[i](next + late, S.step); }); queue.push([next, S.step]); next += 15 / S.bpm; } }
+const GEARS = { P: ["Stopped. Choose D to hear it.", "stop"], D: ["Playing. Press the pads while it runs.", "on"] };
+function go(k) { S.gear = k; box.set(k); if (k === "D") { wake(); S.step = -1; S.bars = 0; next = ac.currentTime + 0.06; } c.say(GEARS[k][0]); c.refresh(); }
+const lamps = [
+  ...T.map((q) => ({ icon: q.icon, level: "on", name: q.name, on: () => q.on, about: () => `${q.steps.filter(Boolean).length} of 16 steps are set. ${q.on ? "It plays." : "It is silent."}`, act: [() => q.on ? "Silence it" : "Let it play", () => { q.on = !q.on; }] })),
+  { icon: "engine", level: "stop", name: "Too loud", on: () => S.peak > 0.92, about: () => "The signal is at its limit. Turn the volume down a little.", act: ["Turn it down", () => { vol.input.value = 45; vol.input.oninput(); S.peak = 0; }] },
+  { icon: "skid", level: "info", name: "Swing", on: () => S.swing, about: () => S.swing ? "Every second step comes a little late." : "Every step is exactly on time.", act: [() => S.swing ? "Play it straight" : "Add swing", () => { S.swing = !S.swing; }] },
+  { icon: "stop", level: "stop", quiet: true, name: "Stopped", on: () => S.gear === "P", about: () => "Nothing plays.", act: ["Play", () => go("D")] },
+];
+const box = nc.gears(GEARS, "P", go), speed = nc.pedal("Speed", { min: 60, max: 180, value: S.bpm, format: (v) => v + " beats a minute", oninput: (v) => { S.bpm = v; } }), vol = nc.pedal("Volume", { value: 55, format: (v) => v + "%", oninput: (v) => { if (out) out.gain.value = v / 100; } }); const both = nc.el("div", "nc-pedal", speed, vol); vol.input.addEventListener("pointerdown", wake);
+let pads = [];
+const c = nc.cluster(document.getElementById("app"), {
+  left: { max: 200, step: 20, red: 170, unit: "beats a minute" }, right: { max: 10, step: 1, red: 9, unit: "level" }, lamps, apps: ["Radio", "Night drive"], controls: [box, both], hello: GEARS.P[0], onpower: (on) => { if (!on && S.gear === "D") go("P"); },
+  bars: [{ name: "Bar", ends: ["1", "16"] }, { name: "Level", ends: ["0", "10"], heat: true }],
+  pages: [
+    { name: "Pads", make: () => { pads = T.map((q) => q.steps.map((on, i) => { const b = nc.el("button"); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `${q.name}, step ${i + 1}`); b.style.setProperty("--c", q.c); b.onclick = () => { q.steps[i] = !q.steps[i]; b.setAttribute("aria-pressed", q.steps[i]); }; return b; })); return T.map((q, r) => nc.el("div", "track", nc.el("span", "nc-k", q.name), nc.el("div", "nc-grid", ...pads[r]))); } },
+    { name: "Sound", live: true, make: () => { const w = nc.trend([{ name: "Signal", values: wave, max: 1, format: () => S.level.toFixed(1) }], 120); return [w]; } },
+    { name: "Tone", make: () => { const p = nc.pedal("Brightness", { value: S.tone * 100, format: (v) => v + "%", oninput: (v) => { S.tone = v / 100; tone(); } }); return [nc.about("Turn it down for a sound from the next room."), p, nc.action("Clear all pads", () => { T.forEach((q) => q.steps.fill(false)); c.show("Pads"); })]; } },
+  ],
+});
+let wave = Array(120).fill(0);
+setInterval(ahead, 25);
+setInterval(() => {
+  if (!c.ready) return; if (an) { an.getFloatTimeDomainData(data); let top = 0; for (const v of data) top = Math.max(top, Math.abs(v)); S.peak = Math.max(top, S.peak * 0.9); S.level = Math.max(top * 10, S.level * 0.88); wave.push(top); wave.shift(); while (queue.length > 1 && queue[1][0] <= ac.currentTime) queue.shift(); }
+  const at = S.gear === "D" && queue.length ? queue[0][1] : -1; pads.forEach((r) => r.forEach((b, i) => b.classList.toggle("now", i === at)));
+  c.left.to(S.bpm); c.left.read(String(S.bpm), "beats a minute", S.bpm > 170); c.right.to(S.level); c.right.read(S.level.toFixed(1), "level", S.level > 9); c.bars[0].set((at + 1) / 16, at < 0 ? "stopped" : `step ${at + 1}`); c.bars[1].set(S.level / 10, S.level.toFixed(1)); c.refresh();
+}, 60);
+</script>
+</body>
+</html>

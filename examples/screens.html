@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-light="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centre screens: Night Cluster</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+:root, [data-light="ice"] { --glow: #58cdf0; --edge: #2f7f9c; }
+[data-light="amber"] { --glow: #ffab3d; --edge: #96601c; }
+[data-light="white"] { --glow: #dfe8f2; --edge: #6f7c8a; }
+:root { --ink: #f4f7f9; --soft: #97a1aa; --off: #2b3035; --red: #ff3b30; --amber: #ffb020; --green: #7ddc3c; --blue: #4ea8ff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0c0d; color: var(--ink); font: 500 16px/1.3 Barlow, "Segoe UI", Arial, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 1240px; margin: 0 auto; padding: 22px 20px 4px; }
+h1 { margin: 0; font-weight: 600; font-size: 26px; } a { color: var(--glow); }
+.lights { display: flex; gap: 8px; width: 240px; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 26px 20px; max-width: 1240px; margin: 0 auto; padding: 16px 20px 40px; }
+article { display: grid; justify-content: center; align-content: start; }
+.screen { width: 272px; height: 356px; padding: 4px 14px; overflow: hidden; display: flex; background: #060708; border: 1.5px solid var(--edge); border-radius: 7px; box-shadow: 0 0 18px color-mix(in srgb, var(--glow), transparent 88%); }
+h2 { margin: 9px 0 0; font-weight: 600; font-size: 19px; } article p.use { margin: 0; color: var(--soft); max-width: 272px; }
+</style>
+</head>
+<body>
+<header><h1>What the centre screen can hold</h1><a href="index.html">See them in the cluster</a><div class="lights" id="lights"></div></header>
+<main id="all"></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script>
+for (const app of ncApps.list) {
+  const a = document.createElement("article"), s = document.createElement("div"), t = document.createElement("h2"), p = document.createElement("p");
+  s.className = "screen"; s.append(ncApps.mount(app)); t.textContent = app.name; p.textContent = app.use; p.className = "use"; a.append(s, t, p); document.getElementById("all").append(a);
+}
+const lights = document.getElementById("lights");
+for (const k of ["ice", "amber", "white"]) { const b = document.createElement("button"); b.className = "nc-btn"; b.textContent = k[0].toUpperCase() + k.slice(1); b.setAttribute("aria-pressed", k === "ice"); b.onclick = () => { document.documentElement.dataset.light = k; [...lights.children].forEach((x) => x.setAttribute("aria-pressed", x === b)); }; lights.append(b); }
+</script>
+</body>
+</html>

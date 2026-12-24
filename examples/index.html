@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-light="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server: a Night Cluster sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/cluster.css">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+</style>
+</head>
+<body class="nc-body">
+<main class="nc-main"><div id="app"></div><p class="nc-sample">Sample data, made up for this page.</p></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script src="../skills/night-cluster/assets/cluster.js"></script>
+<script>
+const { clamp, num } = nc, S = { gear: "D", pedal: 46, req: 0, ms: 0, disk: 0.62, heat: 0.3, total: 28263410, a: 162460, b: 2463800, avg: 82, servers: 3, errors: 0.2, cold: 0, auto: true, debug: false, freeze: false, updates: true, backup: false, partner: true, port: false, cert: 12, hist: [], wait: 0 };
+const load = () => S.req / (S.servers * 220), more = ["Add a server", () => { S.servers = Math.min(6, S.servers + 1); }], flip = (k, on, off) => [() => S[k] ? off : on, () => { S[k] = !S[k]; }];
+const GEARS = { P: ["Closed. Visitors see the closed page.", "stop"], R: ["Old version. Slower, but known to work.", ""], N: ["Draining. No new visitors are let in.", "warn"], D: ["Open. The newest version answers.", "on"] };
+const lamps = [
+  { icon: "engine", name: "Errors above normal", on: () => S.errors > 1, about: () => `${S.errors.toFixed(1)}% of requests fail. Fewer visitors per server usually clears this.`, act: more },
+  { icon: "wrench", name: "Updates waiting", on: () => S.updates, about: () => "Four updates are ready. Installing them restarts the cache, so pages are slower for a moment.", act: ["Install now", () => { S.updates = false; S.cold = 1; }] },
+  { icon: "battery", level: "stop", name: "Database is full up", on: () => load() > 0.92, about: () => "Every connection is in use and new requests wait in line. Ease off, or add a server.", act: more },
+  { icon: "oil", name: "Cache is cold", on: () => S.cold > 0.15, about: () => "The cache was emptied and is filling again. Nothing to do; it takes about half a minute." },
+  { icon: "heat", level: "stop", name: "Memory runs hot", on: () => S.heat > 0.85, about: () => `Memory is at ${num(S.heat * 100)}%. Above 95% the server starts to drop work.`, act: ["Free memory", () => { S.heat = 0.45; S.cold = 0.6; }] },
+  { icon: "fuel", name: "Disk nearly full", on: () => S.disk < 0.15, about: () => `${num(S.disk * 100)}% is free. Old logs take up most of the space.`, act: ["Delete old logs", () => { S.disk = 0.8; }] },
+  { icon: "stop", level: "stop", quiet: true, name: "Site is closed", on: () => S.gear === "P", about: () => "Visitors see the closed page. Choose D to open the site.", act: ["Open the site", () => { S.gear = "D"; box.set("D"); }] },
+  { icon: "shield", name: "Certificate ends soon", on: () => S.cert < 14, about: () => `It ends in ${S.cert} days. After that, browsers warn visitors away.`, act: ["Renew it", () => { S.cert = 90; }] },
+  { icon: "leaf", level: "on", name: "Running light", on: () => S.gear === "D" && load() < 0.55, about: () => `Load is ${num(load() * 100)}%. There is room for about ${num(Math.max(0, S.servers * 176 - S.req))} more requests a second.` },
+  { icon: "gauge", level: "on", name: "Automatic servers", on: () => S.auto, about: () => S.auto ? `Servers are added and removed by load. ${S.servers} are running.` : `${S.servers} servers stay on, whatever the load.`, act: flip("auto", "Switch on", "Switch off") },
+  { icon: "beam", level: "info", name: "Full logging", on: () => S.debug, about: () => "Every request is written down in full. Useful for finding a fault, but it fills the disk quickly.", act: flip("debug", "Switch on", "Switch off") },
+  { icon: "snow", level: "info", name: "Releases frozen", on: () => S.freeze, about: () => S.freeze ? "No new version can go out until the freeze is lifted." : "New versions can go out at any time.", act: flip("freeze", "Freeze releases", "Lift the freeze") },
+  { icon: "belt", level: "stop", name: "No backup today", on: () => !S.backup, about: () => S.backup ? "Today's backup is complete." : "The last one is from yesterday at 02:10. If the disk fails now, today is lost.", act: ["Back up now", () => { S.backup = true; }] },
+  { icon: "link", name: "Payment service slow", on: () => S.partner, about: () => "Their replies take 3 seconds. Checkout still works, with a longer wait.", act: ["Use the spare", () => { S.partner = false; }] },
+  { icon: "door", level: "stop", name: "A door is open", on: () => S.port, about: () => S.port ? "Port 5432 can be reached from outside. Close it unless you opened it yourself." : "All doors are shut. Only the website can be reached from outside.", act: flip("port", "Test this lamp", "Close it") },
+  { icon: "skid", name: "Slipping", on: () => load() > 0.8 && load() <= 0.92, about: () => "Some requests need a second try. This comes before errors, so act now.", act: more },
+];
+const ROWS = {
+  "Total answered": () => nc.line("Total", num(S.total / 1000), "k"), "Average time": () => nc.line("Avg.", num(S.avg), "ms"),
+  "Counters and mode": () => nc.counters([["A", num(S.a)], ["B", num(S.b)]], S.gear, GEARS[S.gear][1]), Servers: () => nc.strength("Servers", S.servers),
+  "Failed requests": () => nc.line("Failed", S.errors.toFixed(1), "%"), Load: () => nc.line("Load", num(load() * 100), "%"),
+};
+const shown = new Set(Object.keys(ROWS).slice(0, 4));
+const box = nc.gears(GEARS, "D", (k, text) => { S.gear = k; c.say(text); c.refresh(); });
+const pedal = nc.pedal("Visitors", { value: S.pedal, format: (v) => num(v * 80) + " on the site", oninput: (v) => { S.pedal = v; } });
+const c = nc.cluster(document.getElementById("app"), {
+  left: { max: 8, step: 1, red: 6, unit: "x100 requests / s" }, right: { max: 240, step: 20, red: 180, unit: "ms to answer" }, lamps, apps: true, controls: [box, pedal], hello: GEARS.D[0],
+  bars: [{ name: "Disk free", ends: ["E", "F"] }, { name: "Memory", ends: ["C", "H"], heat: true }],
+  pages: [
+    { name: "Drive", live: true, make: () => shown.size ? Object.keys(ROWS).filter((k) => shown.has(k)).map((k) => ROWS[k]()) : [nc.about("This page is empty. Go to Set up and choose what to show.")] },
+    { name: "Trend", live: true, make: () => [nc.trend([{ name: "Requests / s", values: S.hist.map((h) => h[0]), max: 800 }, { name: "Milliseconds", values: S.hist.map((h) => h[1]), max: 240, red: true }])] },
+    { name: "Set up", make: () => [...Object.keys(ROWS).map((k) => nc.check(k, shown.has(k), (on) => shown[on ? "add" : "delete"](k))), nc.lights()] },
+  ],
+});
+setInterval(() => {
+  if (!c.ready) { S.req = S.ms = 0; return; } const dt = 0.25, L = load();
+  S.req += ({ P: 0, N: 0, R: 0.8, D: 1 }[S.gear] * S.pedal * 7.8 * (1 + Math.sin(Date.now() / 900) * 0.025) - S.req) * dt * 1.8;
+  const step = S.auto ? L > 0.78 && S.servers < 6 ? 1 : L < 0.3 && S.servers > 2 ? -1 : 0 : 0; S.wait = step ? S.wait + dt : 0;
+  if (S.wait > 5) { S.servers += step; S.wait = 0; c.say(step > 0 ? `Server ${S.servers} added by itself` : `Down to ${S.servers} servers by itself`); }
+  S.cold = Math.max(0, S.cold - dt / 30); const ms = S.req < 4 ? 0 : 34 + 62 * L + Math.max(0, L - 0.72) * 420 + S.cold * 60 + (S.partner ? 9 : 0) + (S.gear === "R" ? 24 : 0); S.ms += (ms - S.ms) * dt * 2.2;
+  S.errors += ((S.gear === "R" ? 0.05 : 0.2) + Math.max(0, L - 0.88) * 30 - S.errors) * dt; S.heat += (clamp(0.24 + L * 0.68) - S.heat) * dt * 0.12; S.disk = Math.max(0.02, S.disk - dt * (S.debug ? 0.02 : 0.0004));
+  const n = S.req * dt; S.total += n; S.a += n; S.b += n; S.avg += (S.ms - S.avg) * dt * 0.01; S.hist.push([S.req, S.ms]); if (S.hist.length > 60) S.hist.shift();
+  c.left.to(S.req / 100); c.left.read(num(S.req), "a second", S.req > 600); c.right.to(S.ms); c.right.read(num(S.ms), "milliseconds", S.ms > 180);
+  c.bars[0].set(S.disk, num(S.disk * 100) + "%", S.disk < 0.15); c.bars[1].set(S.heat, num(S.heat * 100) + "%"); c.refresh();
+}, 250);
+</script>
+</body>
+</html>

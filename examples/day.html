@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-light="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Working day: a Night Cluster sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/cluster.css">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+</style>
+</head>
+<body class="nc-body">
+<main class="nc-main"><div id="app"></div><p class="nc-sample">Sample data, made up for this page.</p></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script src="../skills/night-cluster/assets/cluster.js"></script>
+<script>
+// One second here is one minute of the day, so you can watch it pass. For a real timer, set FAST to 1 / 60.
+const FAST = 1, { num, clamp } = nc, S = { gear: "D", now: 9 * 60 + 5, run: 12, tired: 2.4, water: 1, focus: 12, breaks: 0, phone: true, mail: 7, late: false };
+const tasks = [["Answer the printer", 20], ["Write chapter two", 90], ["Call the bank", 15], ["Sketch the poster", 60], ["Pay the plumber", 10], ["Plan Thursday", 25]].map(([name, min], i) => ({ name, min, done: i === 0 }));
+const GEARS = { P: ["Break. The needle comes back down.", "on"], N: ["Meeting. Time passes, but it is not focus.", "warn"], D: ["Focus. Telephone and mail stay outside.", "info"] }, clock = (m) => `${Math.floor(m / 60) % 24}:${String(Math.floor(m % 60)).padStart(2, "0")}`, left = () => tasks.filter((t) => !t.done);
+const lamps = [
+  { icon: "belt", level: "stop", name: "Take a break", on: () => S.run > 50, about: () => `You have sat for ${num(S.run)} minutes. Ten minutes away saves the next hour.`, act: ["Start a break", () => { S.gear = "P"; box.set("P"); }] },
+  { icon: "drop", name: "Drink something", on: () => S.water < 0.35, about: () => "The last glass was a while ago.", act: ["I had a glass", () => { S.water = 1; }] },
+  { icon: "oil", name: "Running on empty", on: () => S.tired > 8, about: () => "Leave the hard work for tomorrow and do something small.", act: ["Pick the smallest", () => { const t = left().toSorted((a, b) => a.min - b.min)[0]; if (t) c.say(`Do this one: ${t.name}`); }] },
+  { icon: "mail", name: "Letters waiting", on: () => S.mail > 9, about: () => `${S.mail} letters. None is marked as urgent.`, act: ["Read them after four", () => { S.mail = 0; }] },
+  { icon: "clock", name: "Too much for today", on: () => left().reduce((n, t) => n + t.min, 0) > 17.5 * 60 - S.now, about: () => `${left().reduce((n, t) => n + t.min, 0)} minutes of work, ${Math.max(0, num(17.5 * 60 - S.now))} minutes until half past five.` },
+  { icon: "leaf", level: "on", name: "Good pace", on: () => S.tired < 5 && S.gear === "D", about: () => "Rested and working. Use it for the hardest task." },
+  { icon: "snow", level: "info", name: "Do not disturb", on: () => S.phone, about: () => S.phone ? "The telephone stays silent." : "The telephone may ring.", act: [() => S.phone ? "Let it ring" : "Silence it", () => { S.phone = !S.phone; }] },
+  { icon: "moon", level: "info", name: "Evening", on: () => S.now > 17.5 * 60, about: () => S.now > 17.5 * 60 ? "It is past half past five. What is left can wait." : `The day ends in ${num(17.5 * 60 - S.now)} minutes.` },
+];
+const box = nc.gears(GEARS, "D", (k, t) => { if (k === "P" && S.gear !== "P") S.breaks++; S.gear = k; c.say(t); c.refresh(); });
+const c = nc.cluster(document.getElementById("app"), {
+  left: { max: 60, step: 10, red: 50, unit: "minutes without a break" }, right: { max: 10, step: 1, red: 8, unit: "how tired" }, lamps, apps: ["Laps", "Garden", "Tyres", "Balance", "Compass"], controls: [box], hello: GEARS.D[0],
+  bars: [{ name: "Day left", ends: ["E", "F"] }, { name: "Water", ends: ["E", "F"] }],
+  pages: [
+    { name: "Today", live: true, make: () => [nc.line("Time", clock(S.now)), nc.line("Focus", num(S.focus), "min"), nc.counters([["T", `${left().length} to do`], ["B", `${S.breaks} breaks`]], S.gear, GEARS[S.gear][1]), nc.line("Next", left()[0]?.min ?? 0, "min")] },
+    { name: "Tasks", make: () => tasks.map((t) => nc.check(t.name, t.done, (on) => { t.done = on; c.say(on ? `Done: ${t.name}` : `Back on the list: ${t.name}`); c.refresh(); })) },
+  ],
+});
+setInterval(() => {
+  if (!c.ready) return; const m = FAST / 4; S.now += m; const rest = S.gear === "P"; S.run = rest ? Math.max(0, S.run - m * 5) : Math.min(60, S.run + m); if (S.gear === "D") S.focus += m;
+  S.tired = clamp(S.tired + (rest ? -m * 0.09 : m * (S.run > 50 ? 0.07 : 0.022)), 0, 10); S.water = clamp(S.water - m / 95); if (Math.random() < m * 0.05) S.mail++;
+  c.left.to(S.run); c.left.read(num(S.run), "minutes", S.run > 50); c.right.to(S.tired); c.right.read(S.tired.toFixed(1), S.tired < 3 ? "fresh" : S.tired < 6 ? "fine" : S.tired < 8 ? "slow" : "worn out", S.tired > 8);
+  c.bars[0].set((17.5 * 60 - S.now) / 510, clock(S.now)); c.bars[1].set(S.water, num(S.water * 8) + " of 8", S.water < 0.35); c.refresh();
+}, 250);
+</script>
+</body>
+</html>

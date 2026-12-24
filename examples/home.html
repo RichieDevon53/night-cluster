@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-light="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House at night: a Night Cluster sample</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../skills/night-cluster/assets/cluster.css">
+<link rel="stylesheet" href="../skills/night-cluster/assets/screens.css">
+<style>
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+</style>
+</head>
+<body class="nc-body">
+<main class="nc-main"><div id="app"></div><p class="nc-sample">Sample data, made up for this page.</p></main>
+<script src="../skills/night-cluster/assets/screens.js"></script>
+<script src="../skills/night-cluster/assets/cluster.js"></script>
+<script>
+const { num, clamp } = nc, S = { gear: "H", power: 0, water: 0, tap: true, solar: 0.7, tank: 0.58, washer: true, letter: true };
+const rooms = { Hall: { light: true, w: 0.2 }, Kitchen: { light: true, w: 0.4 }, Bedroom: { light: false, w: 0.2 }, Shed: { light: true, w: 0.1 }, Oven: { light: true, w: 2.4 }, Heater: { light: false, w: 1.9 } }, locks = { Front: true, Back: false, Garage: true };
+const GEARS = { H: ["At home. Everything follows you.", "on"], A: ["Away. Lights off, doors watched.", "warn"], N: ["Night. Only the hall stays on.", "info"] }, open = () => Object.keys(locks).filter((k) => !locks[k]);
+function mode(k) { S.gear = k; if (k !== "H") { for (const r in rooms) rooms[r].light = k === "N" && r === "Hall"; if (k === "A") S.washer = false; } c.say(GEARS[k][0]); c.refresh(); }
+const lamps = [
+  { icon: "door", level: "stop", name: "A door is not locked", on: () => open().length > 0, about: () => `${open().join(" and ") || "No door"} ${open().length ? "is still open." : "is open."}`, act: ["Lock it now", () => { for (const k in locks) locks[k] = true; }] },
+  { icon: "drop", name: "Water runs", on: () => S.tap, about: () => S.tap ? "The bathroom tap has run for 24 minutes. That is 190 litres." : "No water runs.", act: ["Shut the water", () => { S.tap = false; }] },
+  { icon: "heat", name: "The oven is on", on: () => rooms.Oven.light, about: () => "It has been hot for an hour, and nobody is in the kitchen.", act: ["Turn it off", () => { rooms.Oven.light = false; }] },
+  { icon: "battery", name: "House battery low", on: () => S.solar < 0.25, about: () => `${num(S.solar * 100)}% is left. After that the house buys power.` },
+  { icon: "wrench", name: "Filter is due", on: () => S.washer, about: () => "The water filter was changed eight months ago.", act: ["Order a new one", () => { S.washer = false; }] },
+  { icon: "lock", level: "on", name: "All locked", on: () => !open().length, about: () => Object.keys(locks).map((k) => `${k}: ${locks[k] ? "locked" : "open"}`).join(". ") + "." },
+  { icon: "leaf", level: "on", name: "Low use", on: () => S.power < 1.2, about: () => `The house uses ${S.power.toFixed(1)} kW now.` },
+  { icon: "moon", level: "info", name: "Night mode", on: () => S.gear === "N", about: () => "Only the hall light stays on, and the phone does not ring.", act: [() => S.gear === "N" ? "Good morning" : "Good night", () => { box.set(S.gear === "N" ? "H" : "N"); mode(box.value); }] },
+  { icon: "mail", level: "info", name: "Letter in the box", on: () => S.letter, about: () => S.letter ? "The flap moved at 11:20." : "The box is empty.", act: ["I have it", () => { S.letter = false; }] },
+  { icon: "beam", level: "info", name: "Lights on", on: () => Object.keys(rooms).slice(0, 4).some((k) => rooms[k].light), about: () => Object.keys(rooms).slice(0, 4).filter((k) => rooms[k].light).join(", ") || "Every light is off.", act: ["All lights off", () => { Object.keys(rooms).slice(0, 4).forEach((k) => { rooms[k].light = false; }); }] },
+];
+const box = nc.gears(GEARS, "H", mode);
+const c = nc.cluster(document.getElementById("app"), {
+  left: { max: 8, step: 1, red: 6, unit: "kilowatts" }, right: { max: 24, step: 2, red: 18, unit: "litres a minute" }, lamps, apps: ["Climate", "Power", "Night camera", "Rain", "Call"], controls: [box], hello: GEARS.H[0],
+  bars: [{ name: "House battery", ends: ["E", "F"] }, { name: "Hot water", ends: ["C", "H"], heat: true }],
+  pages: [
+    { name: "House", live: true, make: () => [nc.line("Outside", "4", "\u00b0C"), nc.line("Inside", "20.5", "\u00b0C"), nc.counters([["L", Object.keys(rooms).slice(0, 4).filter((k) => rooms[k].light).length + " lights on"], ["D", open().length ? open().length + " door open" : "doors locked"]], S.gear, GEARS[S.gear][1]), nc.line("Today", "11.8", "kWh")] },
+    { name: "Switches", make: () => Object.keys(rooms).map((k) => nc.check(k, rooms[k].light, (on) => { rooms[k].light = on; c.refresh(); })) },
+    { name: "Doors", make: () => [...Object.keys(locks).map((k) => nc.check(k, locks[k], (on) => { locks[k] = on; c.refresh(); })), nc.about("On means locked."), nc.lights()] },
+  ],
+});
+setInterval(() => {
+  if (!c.ready) { S.power = S.water = 0; return; } S.power += (0.3 + Object.values(rooms).reduce((n, r) => n + (r.light ? r.w : 0), 0) + (S.tap ? 1.4 : 0) - S.power) * 0.3; S.water += ((S.tap ? 8.2 : 0) - S.water) * 0.3; S.solar = clamp(S.solar - S.power * 0.00012); S.tank = clamp(S.tank + (S.tap ? -0.0006 : 0.0004), 0.1, 0.8);
+  c.left.to(S.power); c.left.read(S.power.toFixed(1), "kilowatts now", S.power > 6); c.right.to(S.water); c.right.read(S.water.toFixed(1), "litres a minute", S.water > 18); c.bars[0].set(S.solar, num(S.solar * 100) + "%", S.solar < 0.25); c.bars[1].set(S.tank, num(20 + S.tank * 60) + "\u00b0"); c.refresh();
+}, 250);
+</script>
+</body>
+</html>

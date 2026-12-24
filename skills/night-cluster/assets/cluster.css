@@ -1,0 +1,77 @@
+/* Night Cluster: two lit dials, tell-tale lamps and a centre screen that can hold anything. */
+:root, [data-light="ice"] { --glow: #58cdf0; --edge: #2f7f9c; }
+[data-light="amber"] { --glow: #ffab3d; --edge: #96601c; }
+[data-light="white"] { --glow: #dfe8f2; --edge: #6f7c8a; }
+:root { --bg: #0b0c0d; --glass: #060708; --ink: #f4f7f9; --soft: #97a1aa; --off: #2b3035; --red: #ff3b30; --amber: #ffb020; --green: #7ddc3c; --blue: #4ea8ff; }
+* { box-sizing: border-box; }
+.nc-body { margin: 0; min-height: 100vh; background: radial-gradient(90% 70% at 50% 40%, #17191b, var(--bg) 70%); color: var(--ink); font: 500 16px/1.3 Barlow, "Segoe UI", Arial, sans-serif; display: grid; place-content: center; }
+:where(.nc-body) :where(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; font: inherit; list-style: none; }
+:where(.nc-body) :where(button, input) { font: inherit; color: inherit; }
+:where(.nc-body) :where(button) { background: none; border: 0; padding: 0; cursor: pointer; }
+.nc-body :focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; border-radius: 4px; }
+.nc-main { width: min(1240px, 100vw); padding: 20px; }
+.nc-cluster { display: grid; grid-template-columns: minmax(0, 1fr) 272px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 14px; }
+.nc-dial { grid-row: 2; display: block; width: 100%; height: auto; margin-top: -26px; overflow: visible; }
+.nc-dial text { font-weight: 600; fill: var(--ink); text-anchor: middle; }
+
+/* Tell-tales: every lamp is a button that explains itself. */
+.nc-lamps { display: grid; grid-template-columns: repeat(var(--n, 4), 46px); gap: 2px 8px; align-content: start; min-height: 98px; position: relative; z-index: 1; }
+.nc-lamps.l { justify-content: end; } .nc-lamps.r { justify-content: start; }
+.nc-lamp { width: 46px; height: 46px; display: grid; place-items: center; color: var(--off); position: relative; }
+.nc-lamp svg, .nc-big svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nc-lamp svg .f, .nc-big svg .f { fill: currentColor; stroke: none; }
+.nc-lamp.on { color: var(--c); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--c), transparent 35%)); }
+.nc-lamp:hover { color: color-mix(in srgb, var(--c), #888 45%); } .nc-lamp.on:hover { color: var(--c); }
+.nc-lamp.new { animation: nc-blink .7s steps(1) 4; }
+@keyframes nc-blink { 50% { color: var(--off); filter: none; } }
+
+/* The centre screen: a stack of rows, so any page can hold anything. */
+.nc-centre { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.nc-nav { display: flex; justify-content: space-between; align-items: center; height: 40px; }
+.nc-page { min-height: 40px; padding: 0 10px; font-weight: 600; font-size: 18px; } .nc-page:hover { color: var(--glow); }
+.nc-nav > button { width: 48px; height: 40px; display: grid; place-items: center; color: var(--green); }
+.nc-nav svg { width: 30px; height: 28px; fill: currentColor; filter: drop-shadow(0 0 6px rgb(125 220 60 / .5)); } .nc-nav > button:active { transform: scale(.88); }
+.nc-screen, .nc-bars { background: var(--glass); border: 1.5px solid var(--edge); border-radius: 7px; box-shadow: 0 0 18px color-mix(in srgb, var(--glow), transparent 88%), inset 0 0 26px color-mix(in srgb, var(--glow), transparent 94%); }
+.nc-screen { height: 356px; padding: 4px 14px; overflow: hidden; display: flex; flex-direction: column; }
+.nc-line { flex: 1; min-height: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1.5px solid #3c444b; }
+.nc-line:last-child { border: 0; }
+.nc-line dt, .nc-k { color: var(--soft); } .nc-line b { font-weight: 600; font-size: 27px; line-height: 1; font-variant-numeric: tabular-nums; } .nc-line small { font-size: 15px; color: var(--soft); font-weight: 500; }
+.nc-trips { flex: 1; } .nc-trips div { display: flex; gap: 9px; align-items: center; font-size: 19px; font-weight: 600; line-height: 27px; font-variant-numeric: tabular-nums; } .nc-trips i { font: 600 13px/17px Barlow, sans-serif; background: var(--ink); color: #000; border-radius: 3px; width: 20px; text-align: center; }
+.nc-gear { width: 58px; height: 62px; display: grid; place-items: center; border: 1.5px solid currentColor; border-radius: 5px; font: 600 50px/1 Barlow, sans-serif; background: color-mix(in srgb, currentColor, transparent 88%); }
+.nc-strength { display: flex; align-items: end; gap: 3px; height: 22px; } .nc-strength i { width: 6px; background: var(--off); } .nc-strength i.on { background: var(--blue); }
+.nc-screen > h2 { font-weight: 600; font-size: 19px; padding: 9px 0 8px; border-bottom: 1.5px solid #3c444b; }
+.nc-list li { display: flex; justify-content: space-between; align-items: center; min-height: 47px; border-bottom: 1px solid #262c31; } .nc-list li:last-child { border: 0; }
+.nc-dot::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 9px; box-shadow: 0 0 7px var(--c); }
+.nc-trend { flex: 1; width: 100%; min-height: 0; } .nc-trend text { fill: var(--soft); font-size: 14px; }
+.nc-big { color: var(--c); display: flex; align-items: center; gap: 13px; padding: 14px 0 10px; font-weight: 600; font-size: 20px; line-height: 1.15; } .nc-big svg { width: 54px; height: 54px; flex: none; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--c), transparent 40%)); }
+.nc-about { flex: 1; font-size: 17px; line-height: 1.42; }
+.nc-act { min-height: 44px; width: 100%; margin-bottom: 8px; border: 1.5px solid var(--edge); border-radius: 5px; font-weight: 600; } .nc-act:hover { background: color-mix(in srgb, var(--glow), transparent 82%); } .nc-act.main { background: var(--ink); color: #0b0c0d; border-color: var(--ink); }
+.nc-check { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; border-bottom: 1px solid #262c31; cursor: pointer; }
+.nc-check input { appearance: none; width: 42px; height: 22px; margin: 0; border-radius: 11px; background: var(--off); position: relative; cursor: pointer; } .nc-check input::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 16px; border-radius: 50%; background: var(--soft); transition: transform .15s; } .nc-check input:checked { background: var(--edge); } .nc-check input:checked::after { background: var(--ink); transform: translateX(20px); }
+.nc-lights { display: flex; gap: 8px; padding-top: 11px; } .nc-lights button { flex: 1; min-height: 40px; border-radius: 5px; border: 1.5px solid #3c444b; } .nc-lights [aria-pressed="true"] { border-color: var(--glow); color: var(--glow); }
+
+.nc-bars { padding: 9px 14px 11px; display: grid; gap: 9px; }
+.nc-bar { display: grid; grid-template-columns: 14px 1fr 14px; gap: 3px 8px; align-items: center; font-weight: 600; } .nc-bar p { grid-column: 1 / -1; display: flex; justify-content: space-between; color: var(--soft); font-weight: 500; font-size: 15px; line-height: 17px; }
+.nc-seg { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; align-items: end; height: 17px; } .nc-seg i { height: 100%; background: #23282c; } .nc-seg i.on { background: var(--sc, var(--ink)); }
+
+.nc-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .nc-apps button { min-height: 34px; text-align: left; border-bottom: 1px solid #262c31; } .nc-apps button:hover { color: var(--glow); }
+
+/* Below the cluster: start, gears and pedal. */
+.nc-floor { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 34px; align-items: center; margin: 22px auto 0; max-width: 980px; }
+.nc-start { width: 88px; height: 88px; border-radius: 50%; font-weight: 600; line-height: 1.1; font-size: 14px; background: radial-gradient(circle at 40% 30%, #3a3f44, #15181a 62%); box-shadow: 0 0 0 3px #0b0c0d, 0 0 0 6px #8d959c, 0 0 0 7px #2b3035, 0 0 20px 6px color-mix(in srgb, var(--led), transparent 70%); } .nc-start::before { content: ""; display: block; width: 26px; height: 4px; border-radius: 2px; margin: 0 auto 7px; background: var(--led); box-shadow: 0 0 8px var(--led); } .nc-start:active { transform: scale(.96); } .nc-start:focus-visible { border-radius: 50%; outline-offset: 9px; }
+.nc-gears { display: flex; background: #131617; border-radius: 7px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #2b3035; padding: 4px; } .nc-gears button { width: 50px; height: 50px; border-radius: 5px; font-weight: 600; font-size: 23px; color: var(--soft); } .nc-gears [aria-checked="true"] { background: var(--ink); color: #0b0c0d; }
+.nc-pedal span { display: flex; justify-content: space-between; } .nc-pedal input { width: 100%; height: 34px; margin: 0; accent-color: var(--glow); cursor: pointer; outline-offset: -3px; }
+.nc-what { color: var(--soft); width: 212px; }
+.nc-off .nc-dial { filter: brightness(.3) saturate(.2); } .nc-off .nc-screen > *, .nc-off .nc-bars > * { opacity: .12; } .nc-off .nc-nav { visibility: hidden; } .nc-dial { transition: filter .4s; }
+/* Step grid and big reading, for screens made of buttons. */
+.nc-grid { display: grid; gap: 4px; } .nc-grid button { min-height: 26px; background: var(--off); border-radius: 3px; } .nc-grid button[aria-pressed="true"] { background: var(--c, var(--glow)); box-shadow: 0 0 9px color-mix(in srgb, var(--c, var(--glow)), transparent 45%); } .nc-grid button.now { outline: 1.5px solid var(--ink); }
+.nc-sample { color: var(--soft); text-align: center; margin-top: 14px !important; }
+
+@media (max-width: 960px) {
+  .nc-body { display: block; } .nc-main { padding: 12px; max-width: 480px; margin: auto; }
+  .nc-cluster { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; } .nc-cluster > * { grid-row: auto; grid-column: 1; }
+  .nc-lamps { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; min-height: 0; } .nc-lamps .nc-lamp { width: 100%; }
+  .nc-dial { margin: 4px 0 0; } .nc-screen { height: 340px; } .nc-centre { order: 1; } .nc-dial.l { order: 2; } .nc-dial.r { order: 3; }
+  .nc-floor { grid-template-columns: auto 1fr; gap: 20px; } .nc-gears { justify-content: space-between; } .nc-gears button { flex: 1; } .nc-pedal, .nc-what { grid-column: 1 / -1; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
